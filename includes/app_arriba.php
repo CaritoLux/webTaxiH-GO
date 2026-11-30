@@ -16,6 +16,7 @@ if ($_SESSION['rol'] === 'PASAJERO') {
 } else {
     $opcionesApp = [
         ['solicitud', 'Mi solicitud', 'badge', 'conductor/panel.php'],
+        ['viajes', 'Mis viajes', 'history', 'conductor/viajes.php'],
         ['cuenta', 'Cuenta', 'person', 'perfil.php'],
     ];
 }
