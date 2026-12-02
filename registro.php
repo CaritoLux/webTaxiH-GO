@@ -329,14 +329,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                     </div>
 
                                     <!-- Dirección completa (Calle, Colonia, C.P.) -->
-                                    <div class="mb-3">
-                                        <label for="calle" class="form-label fw-semibold small text-secondary">Calle y número</label>
-                                        <input type="text" id="calle" name="calle" class="form-control campo-input <?= $errores['calle'] !== '' ? 'is-invalid' : '' ?>" placeholder="Ej. Av. Juárez 15" value="<?= htmlspecialchars($valores['calle']) ?>">
-                                        <div id="error-calle" class="texto-error-campo <?= $errores['calle'] === '' ? 'd-none' : '' ?>">
-                                            <?= htmlspecialchars($errores['calle']) ?>
-                                        </div>
-                                    </div>
                                     <div class="row g-3 mb-3">
+                                        <div class="col-sm-5">
+                                            <label for="codigo_postal" class="form-label fw-semibold small text-secondary">Código Postal</label>
+                                            <input type="text" id="codigo_postal" name="codigo_postal" maxlength="5" inputmode="numeric" class="form-control campo-input <?= $errores['codigo_postal'] !== '' ? 'is-invalid' : '' ?>" placeholder="Ej. 43000" value="<?= htmlspecialchars($valores['codigo_postal']) ?>">
+                                            <div id="error-codigo_postal" class="texto-error-campo <?= $errores['codigo_postal'] === '' ? 'd-none' : '' ?>">
+                                                <?= htmlspecialchars($errores['codigo_postal']) ?>
+                                            </div>
+                                        </div>
                                         <div class="col-sm-7">
                                             <label for="colonia" class="form-label fw-semibold small text-secondary">Colonia</label>
                                             <input type="text" id="colonia" name="colonia" class="form-control campo-input <?= $errores['colonia'] !== '' ? 'is-invalid' : '' ?>" placeholder="Ej. Centro" value="<?= htmlspecialchars($valores['colonia']) ?>">
@@ -344,12 +344,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                                 <?= htmlspecialchars($errores['colonia']) ?>
                                             </div>
                                         </div>
-                                        <div class="col-sm-5">
-                                            <label for="codigo_postal" class="form-label fw-semibold small text-secondary">Código Postal</label>
-                                            <input type="text" id="codigo_postal" name="codigo_postal" maxlength="5" inputmode="numeric" class="form-control campo-input <?= $errores['codigo_postal'] !== '' ? 'is-invalid' : '' ?>" placeholder="Ej. 43000" value="<?= htmlspecialchars($valores['codigo_postal']) ?>">
-                                            <div id="error-codigo_postal" class="texto-error-campo <?= $errores['codigo_postal'] === '' ? 'd-none' : '' ?>">
-                                                <?= htmlspecialchars($errores['codigo_postal']) ?>
-                                            </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="calle" class="form-label fw-semibold small text-secondary">Calle y número</label>
+                                        <input type="text" id="calle" name="calle" class="form-control campo-input <?= $errores['calle'] !== '' ? 'is-invalid' : '' ?>" placeholder="Ej. Av. Juárez 15" value="<?= htmlspecialchars($valores['calle']) ?>">
+                                        <div id="error-calle" class="texto-error-campo <?= $errores['calle'] === '' ? 'd-none' : '' ?>">
+                                            <?= htmlspecialchars($errores['calle']) ?>
                                         </div>
                                     </div>
 
