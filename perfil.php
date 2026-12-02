@@ -8,8 +8,42 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once __DIR__ . '/config/conexion.php';
 
 $id_usuario = (int)$_SESSION['usuario_id'];
+$mensajeExito = '';
+$mensajeError = '';
 
-$sql = "SELECT id_usuario, rol, nombre, apellido_paterno, apellido_materno, telefono, correo, fecha_registro 
+// Procesar formulario de actualización si se envió por POST
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $nombre           = trim($_POST['nombre'] ?? '');
+    $apellido_paterno = trim($_POST['apellido_paterno'] ?? '');
+    $apellido_materno = trim($_POST['apellido_materno'] ?? '');
+    $calle            = trim($_POST['calle'] ?? '');
+    $colonia          = trim($_POST['colonia'] ?? '');
+    $codigo_postal    = trim($_POST['codigo_postal'] ?? '');
+
+    // Validación básica
+    if ($nombre === '' || $apellido_paterno === '' || $calle === '' || $colonia === '' || $codigo_postal === '') {
+        $mensajeError = 'Completa todos los campos obligatorios para actualizar tu perfil.';
+    } elseif (!preg_match('/^\d{5}$/', $codigo_postal)) {
+        $mensajeError = 'El código postal debe tener 5 números.';
+    } else {
+        // Ejecutar actualización
+        $sqlUpd = "UPDATE usuarios SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, calle = ?, colonia = ?, codigo_postal = ? WHERE id_usuario = ?";
+        $stmtUpd = mysqli_prepare($conexion, $sqlUpd);
+        mysqli_stmt_bind_param($stmtUpd, "ssssssi", $nombre, $apellido_paterno, $apellido_materno, $calle, $colonia, $codigo_postal, $id_usuario);
+        
+        if (mysqli_stmt_execute($stmtUpd)) {
+            $mensajeExito = 'Perfil actualizado correctamente.';
+            // Opcional: Actualizar el nombre en la sesión actual
+            $_SESSION['nombre'] = $nombre;
+        } else {
+            $mensajeError = 'Error al guardar los cambios. Intenta de nuevo.';
+        }
+        mysqli_stmt_close($stmtUpd);
+    }
+}
+
+// Obtener datos frescos del usuario
+$sql = "SELECT id_usuario, rol, nombre, apellido_paterno, apellido_materno, telefono, calle, colonia, codigo_postal, correo, fecha_registro 
         FROM usuarios WHERE id_usuario = ?";
 $stmt = mysqli_prepare($conexion, $sql);
 mysqli_stmt_bind_param($stmt, "i", $id_usuario);
@@ -18,6 +52,7 @@ $res = mysqli_stmt_get_result($stmt);
 $usuario = mysqli_fetch_assoc($res);
 mysqli_stmt_close($stmt);
 
+// Lógica de calificación para conductores
 $calificacion = 5.0;
 if ($usuario && $usuario['rol'] === 'CONDUCTOR') {
     $sqlCal = "SELECT AVG(estrellas) AS promedio FROM calificaciones WHERE id_calificado = ?";
@@ -44,10 +79,26 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
     <link href="assets/css/perfil.css" rel="stylesheet">
+    <style>
+        .campo-bloqueado {
+            background-color: #f3f4f6 !important;
+            cursor: not-allowed;
+            color: #6b7280;
+        }
+        .btn-amarillo {
+            background-color: #F5B800;
+            color: #111111;
+            border: none;
+        }
+        .btn-amarillo:hover {
+            background-color: #e5a900;
+            color: #111111;
+        }
+    </style>
 </head>
 <body class="d-flex flex-column min-vh-100">
 
-    <!-- Encabezado (mismo que index.php) -->
+    <!-- Encabezado -->
     <nav class="navbar navbar-expand-lg bg-white border-bottom sticky-top py-3">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="index.php">
@@ -117,12 +168,12 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
     <main class="flex-grow-1 d-flex align-items-center py-5">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col-11 col-sm-9 col-md-7 col-lg-5">
+                <div class="col-11 col-sm-10 col-md-8 col-lg-6 col-xl-5">
                     <div class="card shadow-sm border-0 rounded-4">
                         <div class="card-body p-4 p-md-5">
 
-                            <!-- Flecha para regresar al index y botón cerrar sesión -->
-                            <div class="d-flex justify-content-between align-items-center mb-3">
+                            <!-- Flechas y cerrar sesión -->
+                            <div class="d-flex justify-content-between align-items-center mb-4">
                                 <a href="index.php" class="btn-regresar" title="Volver al inicio" aria-label="Volver al inicio">
                                     <i class="bi bi-arrow-left fs-4"></i>
                                 </a>
@@ -131,7 +182,7 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
                                 </a>
                             </div>
 
-                            <!-- Avatar y nombre -->
+                            <!-- Avatar y nombre actualizado -->
                             <div class="d-flex align-items-center mb-4">
                                 <div class="avatar-circulo me-3"><?= htmlspecialchars($iniciales) ?></div>
                                 <div>
@@ -145,27 +196,85 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
                                 </div>
                             </div>
 
-                            <!-- Tarjeta de datos personales -->
-                            <div class="caja-datos">
-                                <div class="mb-3">
-                                    <small class="text-muted d-block">Correo electrónico</small>
-                                    <span class="fw-medium text-dark"><?= htmlspecialchars($usuario['correo']) ?></span>
-                                </div>
-                                <hr class="my-2">
-                                <div class="my-3">
-                                    <small class="text-muted d-block">Teléfono celular</small>
-                                    <span class="fw-medium text-dark"><?= htmlspecialchars($usuario['telefono']) ?></span>
-                                </div>
-                                <?php if (!empty($usuario['fecha_registro'])): ?>
-                                    <hr class="my-2">
-                                    <div class="mt-3">
-                                        <small class="text-muted d-block">Miembro desde</small>
-                                        <span class="fw-medium text-dark">
-                                            <?= date('d/m/Y', strtotime($usuario['fecha_registro'])) ?>
-                                        </span>
+                            <!-- Alertas -->
+                            <?php if ($mensajeExito !== ''): ?>
+                                <div class="alert alert-success py-2 small rounded-3 border-0"><i class="bi bi-check-circle me-1"></i> <?= htmlspecialchars($mensajeExito) ?></div>
+                            <?php endif; ?>
+                            <?php if ($mensajeError !== ''): ?>
+                                <div class="alert alert-danger py-2 small rounded-3 border-0"><i class="bi bi-exclamation-triangle me-1"></i> <?= htmlspecialchars($mensajeError) ?></div>
+                            <?php endif; ?>
+
+                            <!-- Formulario de edición -->
+                            <form id="formPerfil" method="POST" action="">
+                                
+                                <h6 class="fw-bold mb-3 mt-2 text-dark border-bottom pb-2">Información de contacto</h6>
+
+                                <!-- Campos Bloqueados -->
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label class="form-label fw-semibold small text-secondary">Correo electrónico</label>
+                                        <input type="text" class="form-control campo-input campo-bloqueado" value="<?= htmlspecialchars($usuario['correo']) ?>" readonly>
+                                        <div class="form-text" style="font-size: 0.70rem;">No modificable</div>
                                     </div>
-                                <?php endif; ?>
-                            </div>
+                                    <div class="col-sm-6">
+                                        <label class="form-label fw-semibold small text-secondary">Teléfono celular</label>
+                                        <input type="text" class="form-control campo-input campo-bloqueado" value="<?= htmlspecialchars($usuario['telefono']) ?>" readonly>
+                                        <div class="form-text" style="font-size: 0.70rem;">No modificable</div>
+                                    </div>
+                                </div>
+
+                                <h6 class="fw-bold mb-3 mt-4 text-dark border-bottom pb-2">Datos personales</h6>
+
+                                <!-- Campos Modificables -->
+                                <div class="mb-3">
+                                    <label for="nombre" class="form-label fw-semibold small text-secondary">Nombre(s)</label>
+                                    <input type="text" id="nombre" name="nombre" class="form-control campo-input" value="<?= htmlspecialchars($usuario['nombre']) ?>" required>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-sm-6">
+                                        <label for="apellido_paterno" class="form-label fw-semibold small text-secondary">Apellido paterno</label>
+                                        <input type="text" id="apellido_paterno" name="apellido_paterno" class="form-control campo-input" value="<?= htmlspecialchars($usuario['apellido_paterno']) ?>" required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="apellido_materno" class="form-label fw-semibold small text-secondary">Apellido materno <span class="fw-normal">(opcional)</span></label>
+                                        <input type="text" id="apellido_materno" name="apellido_materno" class="form-control campo-input" value="<?= htmlspecialchars($usuario['apellido_materno'] ?? '') ?>">
+                                    </div>
+                                </div>
+
+                                <h6 class="fw-bold mb-3 mt-4 text-dark border-bottom pb-2">Dirección</h6>
+
+                                <div class="mb-3">
+                                    <label for="calle" class="form-label fw-semibold small text-secondary">Calle y número</label>
+                                    <input type="text" id="calle" name="calle" class="form-control campo-input" placeholder="Ej. Av. Juárez 15" value="<?= htmlspecialchars($usuario['calle'] ?? '') ?>" required>
+                                </div>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-sm-7">
+                                        <label for="colonia" class="form-label fw-semibold small text-secondary">Colonia</label>
+                                        <input type="text" id="colonia" name="colonia" class="form-control campo-input" placeholder="Ej. Centro" value="<?= htmlspecialchars($usuario['colonia'] ?? '') ?>" required>
+                                    </div>
+                                    <div class="col-sm-5">
+                                        <label for="codigo_postal" class="form-label fw-semibold small text-secondary">Código Postal</label>
+                                        <input type="text" id="codigo_postal" name="codigo_postal" maxlength="5" inputmode="numeric" class="form-control campo-input" placeholder="Ej. 43000" value="<?= htmlspecialchars($usuario['codigo_postal'] ?? '') ?>" required>
+                                    </div>
+                                </div>
+
+                                <!-- Botones -->
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-amarillo rounded-pill py-2 fw-bold shadow-sm">
+                                        <i class="bi bi-save me-1"></i> Guardar cambios
+                                    </button>
+                                    <a href="recuperar_contrasena.php" class="btn btn-outline-dark rounded-pill py-2 fw-semibold">
+                                        <i class="bi bi-shield-lock me-1"></i> Cambiar contraseña
+                                    </a>
+                                </div>
+                            </form>
+                            
+                            <?php if (!empty($usuario['fecha_registro'])): ?>
+                                <div class="text-center mt-4 pt-3 border-top">
+                                    <small class="text-muted d-block">Miembro de TaxiH-GO! desde <?= date('d/m/Y', strtotime($usuario['fecha_registro'])) ?></small>
+                                </div>
+                            <?php endif; ?>
 
                         </div>
                     </div>
@@ -174,7 +283,7 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
         </div>
     </main>
 
-    <!-- Pie de página (mismo que index.php) -->
+    <!-- Pie de página -->
     <footer class="border-top py-4 bg-white mt-auto">
         <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-muted">
             <span>TaxiH-GO! · Central de taxis por aplicación de Huejutla de Reyes, Hidalgo.</span>
@@ -183,5 +292,12 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Restringir a números el código postal
+        const inputCP = document.getElementById('codigo_postal');
+        inputCP.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 5);
+        });
+    </script>
 </body>
 </html>
