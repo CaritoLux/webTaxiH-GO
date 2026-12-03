@@ -17,7 +17,7 @@ foreach ($documentos as $d) {
     }
 }
 if (!$doc) {
-    header('Location: panel.php');
+    header('Location: documentos.php');
     exit;
 }
 
@@ -25,7 +25,7 @@ if (!$doc) {
 $esRenovacion = ($conductor['estado_revision'] === 'APROBADO' && $doc['vigencia'] && $doc['vigencia'] <= $enUnMes);
 if (!$editable && !$esRenovacion) {
     avisar('En este momento no puedes cambiar tus documentos.', 'error');
-    header('Location: panel.php');
+   header('Location: documentos.php');
     exit;
 }
 
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 avisar('Subimos tu ' . $doc['nombre'] . '.');
             }
-            header('Location: panel.php');
+            header('Location: documentos.php');
             exit;
         }
     }
@@ -82,11 +82,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $formatos = $doc['solo_imagen'] ? 'JPG, PNG o WEBP' : 'JPG, PNG, WEBP o PDF';
 $tituloPagina = $doc['nombre'];
-$paginaActiva = 'solicitud';
+$paginaActiva = 'documentos';
 require __DIR__ . '/../includes/app_arriba.php';
 ?>
 
-<nav class="migas"><a href="panel.php"><?= icono('arrow_back') ?> Mi solicitud</a></nav>
+<nav class="migas"><a href="documentos.php"><?= icono('arrow_back') ?> Mis documentos</a></nav>
 <h1 class="t-headline-s mb-1"><?= e($doc['nombre']) ?></h1>
 <p class="texto-secundario mb-4"><?= e($doc['descripcion']) ?></p>
 
@@ -141,7 +141,7 @@ require __DIR__ . '/../includes/app_arriba.php';
 
     <div class="d-flex gap-2 mt-4">
         <button type="submit" class="btn btn-principal btn-lg"><?= $doc['id_documento'] ? 'Subir nuevo documento' : 'Subir documento' ?></button>
-        <a href="panel.php" class="btn btn-texto btn-lg">Cancelar</a>
+        <a href="documentos.php" class="btn btn-texto btn-lg">Cancelar</a>
     </div>
 </form>
 
