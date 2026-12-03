@@ -11,56 +11,99 @@ if ($_SESSION['rol'] === 'PASAJERO') {
         ['inicio', 'Inicio', 'home', 'pasajero/panel.php'],
         ['viajes', 'Mis viajes', 'history', 'pasajero/viajes.php'],
         ['reportes', 'Mis reportes', 'report', 'pasajero/reportes.php'],
-        ['cuenta', 'Cuenta', 'person', 'perfil.php'],
+        ['perfil', 'Mi perfil', 'person', 'perfil.php'],
     ];
 } else {
     $opcionesApp = [
-        ['solicitud', 'Mi solicitud', 'badge', 'conductor/panel.php'],
+        ['solicitudes', 'Mis solicitudes', 'local_taxi', 'conductor/panel.php'],
+        ['documentos', 'Mis documentos', 'article', 'conductor/documentos.php'],
         ['viajes', 'Mis viajes', 'history', 'conductor/viajes.php'],
-        ['cuenta', 'Cuenta', 'person', 'perfil.php'],
+        ['reportes', 'Mis reportes', 'report', 'conductor/reportes.php'],
+        ['perfil', 'Mi perfil', 'person', 'perfil.php'],
     ];
 }
+$partesNombre = explode(' ', trim($_SESSION['nombre']));
+$inicialesMenu = mb_strtoupper(mb_substr($partesNombre[0], 0, 1) . (isset($partesNombre[1]) ? mb_substr($partesNombre[1], 0, 1) : ''));
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <?php require __DIR__ . '/head.php'; ?>
+    <style>
+        .app-marco { display: flex; min-height: 100vh; }
+        .app-principal { flex: 1; min-width: 0; }
+        .menu-lateral { background: var(--color-surface-c); }
+        @media (min-width: 768px) {
+            .menu-lateral { width: 260px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; border-right: 1px solid var(--color-outline-v); }
+        }
+        .menu-lateral .offcanvas-body { display: flex; flex-direction: column; height: 100%; padding: 16px 12px; }
+        .menu-lateral .marca { display: flex; align-items: center; gap: 8px; color: var(--color-on-surface); text-decoration: none; font-size: 1.25rem; font-weight: 700; padding: 4px 12px 16px; }
+        .menu-lateral .marca img { width: 42px; height: auto; }
+        .menu-lateral .usuario { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 12px; border-radius: 12px; background: #fff; border: 1px solid var(--color-outline-v); }
+        .menu-lateral .usuario .circulo { width: 40px; height: 40px; border-radius: 50%; background: var(--color-brand-soft); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+        .menu-lateral .usuario .rol { font-size: 12px; color: var(--color-on-surface-v); }
+        .menu-lateral .enlace-menu {
+            display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 999px;
+            color: var(--color-on-surface-v); text-decoration: none; font-size: 14px; font-weight: 500;
+        }
+        .menu-lateral .enlace-menu:hover { background: rgba(27, 28, 31, .06); color: var(--color-on-surface); }
+        .menu-lateral .enlace-menu.active { background: var(--color-brand-soft); color: var(--color-on-surface); font-weight: 600; }
+        .menu-lateral .enlace-menu.active .material-symbols-outlined { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .menu-lateral .salir { margin-top: auto; border-top: 1px solid var(--color-outline-v); padding-top: 12px; }
+        .barra-celular { background: #fff; border-bottom: 1px solid var(--color-outline-v); min-height: 56px; position: sticky; top: 0; z-index: 1020; }
+        .barra-celular .marca { display: flex; align-items: center; gap: 8px; color: var(--color-on-surface); text-decoration: none; font-weight: 700; }
+        .barra-celular .marca img { width: 34px; height: auto; }
+        .app-contenido { padding-bottom: 48px; }
+    </style>
 </head>
 <body>
     <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-    <header class="barra-app">
-        <div class="container-fluid px-3 px-lg-4 d-flex align-items-center gap-3" style="min-height: 64px;">
-            <a class="marca" href="<?= RAIZ . panel_de_rol($_SESSION['rol']) ?>">
-                <img src="<?= e($sitio['logo_url']) ?>" alt="">
-                <span><?= e($sitio['nombre']) ?></span>
-            </a>
-
-            <nav class="d-none d-md-flex gap-1 ms-3" aria-label="Menú principal">
-                <?php foreach ($opcionesApp as $op): ?>
-                    <?php if ($op[0] !== 'cuenta'): ?>
-                        <a href="<?= RAIZ . $op[3] ?>" class="enlace-app <?= $op[0] === $paginaActiva ? 'active' : '' ?>"
-                           <?= $op[0] === $paginaActiva ? 'aria-current="page"' : '' ?>><?= icono($op[2]) ?> <?= e($op[1]) ?></a>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            </nav>
-
-            <div class="dropdown ms-auto">
-                <button class="btn btn-texto dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menú de la cuenta de <?= e($_SESSION['nombre']) ?>">
-                    <?= icono('person') ?> <span class="d-none d-sm-inline"><?= e($_SESSION['nombre']) ?></span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end menu-usuario">
-                    <li><a class="dropdown-item" href="<?= RAIZ ?>perfil.php"><?= icono('person') ?> Mi perfil</a></li>
-                    <?php if ($_SESSION['rol'] === 'PASAJERO'): ?>
-                        <li><a class="dropdown-item" href="<?= RAIZ ?>index.php"><?= icono('web') ?> Página de inicio</a></li>
-                    <?php endif; ?>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a class="dropdown-item" href="<?= RAIZ ?>logout.php"><?= icono('logout') ?> Cerrar sesión</a></li>
-                </ul>
+       <div class="app-marco">
+        <aside class="menu-lateral offcanvas-md offcanvas-start" tabindex="-1" id="menuLateral" aria-labelledby="tituloMenu">
+            <div class="offcanvas-header d-md-none">
+                <h2 class="offcanvas-title t-title-m" id="tituloMenu">Menú</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#menuLateral" aria-label="Cerrar menú"></button>
             </div>
-        </div>
-    </header>
+            <div class="offcanvas-body">
+                <a class="marca d-none d-md-flex" href="<?= RAIZ . panel_de_rol($_SESSION['rol']) ?>">
+                    <img src="<?= e($sitio['logo_url']) ?>" alt="">
+                    <span><?= e($sitio['nombre']) ?></span>
+                </a>
 
-    <main id="contenido">
-        <div class="container app-contenido" style="max-width: 960px;">
-            <?php mostrar_aviso(); ?>
+                            <div class="usuario">
+                    <span class="circulo" aria-hidden="true"><?= e($inicialesMenu) ?></span>
+                    <div>
+                        <div class="t-body-m fw-semibold"><?= e($_SESSION['nombre']) ?></div>
+                        <div class="rol"><?= $_SESSION['rol'] === 'PASAJERO' ? 'Pasajero' : 'Conductor' ?></div>
+                    </div>
+                </div>
+
+                <nav aria-label="Menú principal">
+                    <?php foreach ($opcionesApp as $op): ?>
+                        <a href="<?= RAIZ . $op[3] ?>" class="enlace-menu <?= $op[0] === $paginaActiva ? 'active' : '' ?>"
+                           <?= $op[0] === $paginaActiva ? 'aria-current="page"' : '' ?>><?= icono($op[2]) ?> <?= e($op[1]) ?></a>
+                                        <?php endforeach; ?>
+                </nav>
+
+                            <div class="salir">
+                    <a href="<?= RAIZ ?>logout.php" class="enlace-menu"><?= icono('logout') ?> Cerrar sesión</a>
+                </div>
+            </div>
+       </aside>
+
+          <div class="app-principal">
+            <header class="barra-celular d-md-none">
+                <div class="container-fluid px-3 d-flex align-items-center gap-2" style="min-height: 56px;">
+                    <button class="btn btn-texto" type="button" data-bs-toggle="offcanvas" data-bs-target="#menuLateral" aria-controls="menuLateral" aria-label="Abrir menú">
+                        <?= icono('menu') ?>
+                    </button>
+                    <a class="marca" href="<?= RAIZ . panel_de_rol($_SESSION['rol']) ?>">
+                        <img src="<?= e($sitio['logo_url']) ?>" alt="">
+                        <span><?= e($sitio['nombre']) ?></span>
+                    </a>
+                </div>
+            </header>
+            <main id="contenido">
+                <div class="container app-contenido px-3 px-md-4" style="max-width: 960px;">
+                    <?php mostrar_aviso(); ?>
