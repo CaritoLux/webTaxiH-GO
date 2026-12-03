@@ -248,7 +248,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                             id="contrasena"
                                             name="contrasena"
                                             class="form-control campo-input pe-5 <?= $errores['contrasena'] !== '' ? 'is-invalid' : '' ?>"
-                                            placeholder="••••••••"
+                                            placeholder="Escribe tu contraseña"
                                         >
                                         <button type="button" id="btnTogglePass" class="btn-ojito" aria-label="Mostrar u ocultar contraseña">
                                             <i id="iconoOjito" class="bi bi-eye fs-5"></i>
