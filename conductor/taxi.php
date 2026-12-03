@@ -10,7 +10,7 @@ require __DIR__ . '/../includes/conductor_datos.php';
 
 if (!$editable) {
     avisar('Mientras tu solicitud está en revisión o aprobada no puedes cambiar tu taxi. Si cambiaste de taxi, comunícate con la central.', 'error');
-    header('Location: panel.php');
+    header('Location: documentos.php');
     exit;
 }
 
@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 "issisii", [$idConductor, $economico, $placas, $idMarca, $modelo, $anio, $idColor]);
         }
         avisar('Guardamos los datos de tu taxi.');
-        header('Location: panel.php');
+        header('Location: documentos.php');
         exit;
     }
 }
@@ -72,11 +72,11 @@ function valor_taxi($campo, $vehiculo)
 }
 
 $tituloPagina = 'Mi taxi';
-$paginaActiva = 'solicitud';
+$paginaActiva = 'documentos';
 require __DIR__ . '/../includes/app_arriba.php';
 ?>
 
-<nav class="migas"><a href="panel.php"><?= icono('arrow_back') ?> Mi solicitud</a></nav>
+<nav class="migas"><a href="documentos.php"><?= icono('arrow_back') ?> Mis documentos</a></nav>
 <h1 class="t-headline-s mb-1"><?= $vehiculo ? 'Cambiar mi taxi' : 'Registrar mi taxi' ?></h1>
 <p class="texto-secundario mb-4">Escribe los datos tal como aparecen en la tarjeta de circulación.</p>
 
@@ -133,7 +133,7 @@ require __DIR__ . '/../includes/app_arriba.php';
     </div>
     <div class="d-flex gap-2 mt-4">
         <button type="submit" class="btn btn-principal btn-lg">Guardar mi taxi</button>
-        <a href="panel.php" class="btn btn-texto btn-lg">Cancelar</a>
+        <a href="documentos.php" class="btn btn-texto btn-lg">Cancelar</a>
     </div>
 </form>
 
