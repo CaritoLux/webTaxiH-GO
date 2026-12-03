@@ -1,5 +1,5 @@
 <?php
-// PASAJERO · Mis viajes (historial con filtro de periodo)
+// PASAJERO · Mis viajes (historial con filtros, buscador y páginas)
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
@@ -7,16 +7,39 @@ requerir_rol(['PASAJERO']);
 
 $idPasajero = $_SESSION['usuario_id'];
 
-// Lee ?periodo= o ?fecha= y prepara $sqlPeriodo, $tiposPeriodo y $valoresPeriodo
-require __DIR__ . '/../includes/periodo_viajes.php';
+// Configura los filtros; app_filtros.php prepara $sqlPeriodo, $sqlFiltro y la página
+$filtro = [
+    'pagina' => 'viajes.php',
+    'columnaFecha' => 'v.fecha_solicitud',
+    'columnasBusqueda' => ['v.folio', 'v.origen_direccion', 'v.destino_direccion',
+        "(SELECT CONCAT(nombre, ' ', apellido_paterno) FROM usuarios WHERE id_usuario = v.id_conductor)"],
+    'ayudaBusqueda' => 'Folio, lugar o nombre del conductor',
+    'estados' => [
+        '' => ['Todos los estados', ''],
+        'FINALIZADO' => ['Finalizados', "v.estado = 'FINALIZADO'"],
+        'CANCELADO' => ['Cancelados', "v.estado = 'CANCELADO'"],
+        'ACTIVO' => ['En marcha', "v.estado IN ('BUSCANDO', 'ASIGNADO', 'EN_ORIGEN', 'EN_CURSO')"],
+        'SIN_CONDUCTOR' => ['Sin conductor', "v.estado = 'SIN_CONDUCTOR'"],
+    ],
+];
+require __DIR__ . '/../includes/app_filtros.php';
 
 $tipos = "i" . $tiposPeriodo;
 $valores = array_merge([$idPasajero], $valoresPeriodo);
 
+$tiposLista = "i" . $tiposFiltro;
+$valoresLista = array_merge([$_SESSION['usuario_id']], $valoresFiltro);
+$totalLista = (int) consultar_uno($conexion, "SELECT COUNT(*) AS n FROM viajes v
+                                              WHERE v.id_pasajero = ?" . $sqlFiltro, $tiposLista, $valoresLista)['n'];
+$totalPaginas = max(1, (int) ceil($totalLista / $porPagina));
+$pagina = min($pagina, $totalPaginas);
+$inicioLista = ($pagina - 1) * $porPagina;
+
 $viajes = consultar($conexion, "SELECT v.folio, v.origen_direccion, v.destino_direccion, v.tarifa_estimada, v.estado, v.fecha_solicitud
                                 FROM viajes v
-                                WHERE v.id_pasajero = ?" . $sqlPeriodo . "
-                                ORDER BY v.fecha_solicitud DESC", $tipos, $valores);
+                                WHERE v.id_pasajero = ?" . $sqlFiltro . "
+                                ORDER BY " . $ordenSql . "
+                                LIMIT " . $porPagina . " OFFSET " . $inicioLista, $tiposLista, $valoresLista);
 
 // Resumen del mismo periodo (SUM de una condición cuenta cuántas filas la cumplen)
 $resumen = consultar_uno($conexion, "SELECT COUNT(*) AS total,
@@ -28,12 +51,6 @@ $resumen = consultar_uno($conexion, "SELECT COUNT(*) AS total,
                                      FROM viajes v
                                      WHERE v.id_pasajero = ?" . $sqlPeriodo, $tipos, $valores);
 
-// Para mostrar solo la primera parte de una dirección larga
-function lugar_corto($direccion)
-{
-    return explode(',', $direccion)[0];
-}
-
 $tituloPagina = 'Mis viajes';
 $paginaActiva = 'viajes';
 require __DIR__ . '/../includes/app_arriba.php';
@@ -41,9 +58,6 @@ require __DIR__ . '/../includes/app_arriba.php';
 
 <h1 class="t-headline-s mb-4">Mis viajes</h1>
 
-<?php mostrar_filtro_periodo($periodos, $periodo, $fechaElegida); ?>
-
-<!-- Resumen del periodo -->
 <section class="row g-3 mb-4" aria-label="Resumen de tus viajes <?= e($textoPeriodo) ?>">
     <div class="col-6 col-md-3">
         <div class="tarjeta h-100">
@@ -74,7 +88,20 @@ require __DIR__ . '/../includes/app_arriba.php';
     </div>
 </section>
 
-<?php if (!$viajes): ?>
+<?php mostrar_filtros($filtro, $periodos, $ordenes, $periodo, $desde, $hasta, $busqueda, $estadoFiltro, $orden); ?>
+
+<?php if ($viajes && $hayBusqueda): ?>
+    <p class="t-body-m texto-secundario mb-2"><?= $totalLista ?> viaje<?= $totalLista === 1 ? '' : 's' ?> encontrado<?= $totalLista === 1 ? '' : 's' ?> <?= e($textoPeriodo) ?></p>
+<?php endif; ?>
+
+<?php if (!$viajes && $hayBusqueda): ?>
+    <div class="vacio tarjeta">
+        <?= icono('search') ?>
+        <p class="t-title-m mb-1">No encontramos viajes con esa búsqueda</p>
+        <p class="mb-3">Revisa lo que escribiste o busca en «Todo».</p>
+        <a href="<?= e(url_filtros($filtro, ['periodo' => 'todo', 'desde' => null, 'hasta' => null, 'pagina' => null])) ?>" class="btn btn-contorno">Buscar en todos mis viajes</a>
+    </div>
+<?php elseif (!$viajes): ?>
     <div class="vacio tarjeta">
         <?= icono('history') ?>
         <p class="t-title-m mb-1">No tienes viajes <?= e($textoPeriodo) ?></p>
@@ -98,6 +125,7 @@ require __DIR__ . '/../includes/app_arriba.php';
             </li>
         <?php endforeach; ?>
     </ul>
+    <?php mostrar_paginacion($filtro, $pagina, $totalPaginas, $totalLista, 'viajes'); ?>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../includes/app_abajo.php'; ?>
