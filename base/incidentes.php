@@ -13,21 +13,46 @@ $filtros = [
 ];
 $filtro = array_key_exists($_GET['filtro'] ?? '', $filtros) ? $_GET['filtro'] : 'pendientes';
 
+$fechaValida = fn($f) => (($d = DateTime::createFromFormat('Y-m-d', $f)) && $d->format('Y-m-d') === $f) ? $f : '';
+$desde = $fechaValida($_GET['desde'] ?? '');
+$hasta = $fechaValida($_GET['hasta'] ?? '');
+if ($desde && $hasta && $desde > $hasta) {
+    [$desde, $hasta] = [$hasta, $desde];
+}
+$extraFechas = ($desde ? '&desde=' . $desde : '') . ($hasta ? '&hasta=' . $hasta : '');
+
 $sql = "SELECT i.id_incidente, i.folio, i.estado, i.fecha_reporte, t.nombre AS tipo, t.prioridad, t.es_emergencia,
                u.nombre, u.apellido_paterno, u.rol, v.folio AS folio_viaje
         FROM incidentes i
         JOIN tipos_incidente t ON t.id_tipo_incidente = i.id_tipo_incidente
         JOIN usuarios u ON u.id_usuario = i.id_reportante
         JOIN viajes v ON v.id_viaje = i.id_viaje";
+
+$condiciones = [];
+$tipos = '';
+$valores = [];
 if ($filtro === 'pendientes') {
-    $sql .= " WHERE i.estado <> 'CERRADO'";
+    $condiciones[] = "i.estado <> 'CERRADO'";
 } elseif ($filtro === 'emergencias') {
-    $sql .= " WHERE t.es_emergencia = 1";
+    $condiciones[] = "t.es_emergencia = 1";
 } elseif ($filtro === 'cerrados') {
-    $sql .= " WHERE i.estado = 'CERRADO'";
+    $condiciones[] = "i.estado = 'CERRADO'";
+}
+if ($desde !== '') {
+    $condiciones[] = "DATE(i.fecha_reporte) >= ?";
+    $tipos .= 's';
+    $valores[] = $desde;
+}
+if ($hasta !== '') {
+    $condiciones[] = "DATE(i.fecha_reporte) <= ?";
+    $tipos .= 's';
+    $valores[] = $hasta;
+}
+if ($condiciones) {
+    $sql .= " WHERE " . implode(' AND ', $condiciones);
 }
 $sql .= " ORDER BY i.estado = 'CERRADO', t.prioridad = 'ALTA' DESC, i.fecha_reporte DESC";
-$incidentes = consultar($conexion, $sql);
+$incidentes = consultar($conexion, $sql, $tipos, $valores);
 
 $tituloPagina = 'Incidentes';
 $paginaActiva = 'incidentes';
@@ -37,13 +62,32 @@ require __DIR__ . '/../includes/panel_arriba.php';
 <h1 class="t-headline-s mb-1">Incidentes y alertas</h1>
 <p class="texto-secundario mb-4">Reportes de pasajeros y conductores sobre un viaje. Las emergencias y la prioridad alta aparecen primero.</p>
 
-<nav class="chips mb-4" aria-label="Filtrar incidentes">
-    <?php foreach ($filtros as $valor => $texto): ?>
-        <a href="incidentes.php?filtro=<?= $valor ?>" class="chip <?= $filtro === $valor ? 'chip-activo' : '' ?>" <?= $filtro === $valor ? 'aria-current="true"' : '' ?>>
-            <?= $filtro === $valor ? icono('check') : '' ?> <?= $texto ?>
-        </a>
-    <?php endforeach; ?>
-</nav>
+<div class="d-flex flex-wrap gap-3 justify-content-between align-items-end mb-4">
+    <nav class="chips" aria-label="Filtrar incidentes">
+        <?php foreach ($filtros as $valor => $texto): ?>
+            <a href="incidentes.php?filtro=<?= $valor ?><?= $extraFechas ?>" class="chip <?= $filtro === $valor ? 'chip-activo' : '' ?>" <?= $filtro === $valor ? 'aria-current="true"' : '' ?>>
+                <?= $filtro === $valor ? icono('check') : '' ?> <?= $texto ?>
+            </a>
+        <?php endforeach; ?>
+    </nav>
+
+    <!-- Filtro por fecha del reporte -->
+    <form method="GET" action="incidentes.php" class="d-flex flex-wrap align-items-end gap-2">
+        <input type="hidden" name="filtro" value="<?= e($filtro) ?>">
+        <div>
+            <label for="desde" class="form-label mb-0 t-body-m">Desde</label>
+            <input type="date" id="desde" name="desde" value="<?= e($desde) ?>" class="form-control form-control-sm">
+        </div>
+        <div>
+            <label for="hasta" class="form-label mb-0 t-body-m">Hasta</label>
+            <input type="date" id="hasta" name="hasta" value="<?= e($hasta) ?>" class="form-control form-control-sm">
+        </div>
+        <button type="submit" class="btn btn-contorno btn-sm">Filtrar</button>
+        <?php if ($desde || $hasta): ?>
+            <a href="incidentes.php?filtro=<?= e($filtro) ?>" class="btn btn-texto btn-sm">Limpiar</a>
+        <?php endif; ?>
+    </form>
+</div>
 
 <?php if (!$incidentes): ?>
     <div class="vacio tarjeta"><?= icono('check_circle') ?><p class="mb-0">No hay incidentes en «<?= e($filtros[$filtro]) ?>».</p></div>
