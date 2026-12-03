@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/funciones.php';
 requerir_rol(['CONDUCTOR']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: panel.php');
+    header('Location: documentos.php');
     exit;
 }
 
@@ -23,6 +23,6 @@ if (!$editable) {
     avisar('Enviamos tu solicitud. La central la revisará en su horario de atención.');
 }
 
-header('Location: panel.php');
+header('Location: documentos.php');
 exit;
 ?>
