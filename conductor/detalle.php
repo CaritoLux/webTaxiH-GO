@@ -182,10 +182,18 @@ require __DIR__ . '/../includes/app_arriba.php';
 
         <!-- Taxi con el que hizo el viaje -->
         <?php if ($viaje['placas']): ?>
-            <section class="tarjeta" aria-labelledby="tituloTaxi">
+            <section class="tarjeta mb-4" aria-labelledby="tituloTaxi">
                 <h2 class="t-title-m mb-3" id="tituloTaxi">Tu taxi</h2>
                 <p class="mb-1"><?= icono('directions_car', 'texto-secundario') ?> <?= e($viaje['marca'] . ' ' . $viaje['modelo'] . ' ' . mb_strtolower($viaje['color'])) ?></p>
                 <p class="texto-secundario mb-0">No. <?= e($viaje['numero_economico']) ?> · Placas <?= e($viaje['placas']) ?></p>
+              </section>
+        <?php endif; ?>
+
+        <?php if (in_array($viaje['estado'], ['FINALIZADO', 'CANCELADO'])): ?>
+            <section class="tarjeta" aria-labelledby="tituloReportar">
+                <h2 class="t-title-m mb-2" id="tituloReportar">¿Algo salió mal?</h2>
+                <p class="t-body-m texto-secundario">Cuéntale a la central qué pasó en este viaje.</p>
+                <a href="reportar.php?folio=<?= urlencode($viaje['folio']) ?>" class="btn btn-contorno w-100"><?= icono('report') ?> Reportar un problema</a>
             </section>
         <?php endif; ?>
     </div>
