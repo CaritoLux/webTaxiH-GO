@@ -180,6 +180,26 @@ function sin_senal_antes($c)
     return strtotime($c['fecha_desconexion']) - strtotime($c['ultima_senal']);
 }
 
+// Puntos GPS del conductor entre dos fechas (incluidas), ordenados por hora.
+// Salen de dos tablas sin repetirse: ubicaciones_viaje (los guarda la API durante
+// cada viaje) y, si ya se importó bd/historial_taxis.sql, ubicaciones_conductor
+// (cuando anda sin viaje). Cada punto trae id_viaje, latitud, longitud y fecha.
+function puntos_conductor($conexion, $idTaxi, $desde, $hasta, $conHistorial)
+{
+    $sql = "SELECT id_viaje, latitud, longitud, fecha FROM ubicaciones_viaje
+            WHERE id_conductor = ? AND fecha BETWEEN ? AND ?";
+    $tipos = "iss";
+    $valores = [$idTaxi, $desde, $hasta];
+    if ($conHistorial) {
+        $sql = "SELECT NULL AS id_viaje, latitud, longitud, fecha FROM ubicaciones_conductor
+                WHERE id_conductor = ? AND fecha BETWEEN ? AND ?
+                UNION ALL " . $sql;
+        $tipos .= "iss";
+        array_push($valores, $idTaxi, $desde, $hasta);
+    }
+    return consultar($conexion, $sql . " ORDER BY fecha", $tipos, $valores);
+}
+
 // Enlace para abrir un punto en Google Maps
 function enlace_mapa($lat, $lng)
 {

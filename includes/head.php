@@ -2,7 +2,7 @@
 // <head> común de todas las páginas.
 // La letra es system-ui (la del sistema), igual que auth.css: no se descarga ninguna fuente de texto.
 // Antes de incluirlo, la página define: $sitio (obtener_sitio), $tituloPagina
-// y, si muestra un mapa, $usaMapa = true.
+// y, si muestra un mapa, $usaMapa = true. Si tiene estilos propios: $estilos = ['assets/css/...'].
 
 // Íconos de Material Symbols que usa el sitio. Google solo descarga estos
 // (la lista debe ir en orden alfabético; sort() lo hace por nosotros).
@@ -28,3 +28,9 @@ sort($iconosSitio);
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <?php endif; ?>
 <link href="<?= RAIZ ?>assets/css/taxihgo.css" rel="stylesheet">
+<?php
+// Estilos propios de la página ($estilos). El ?v= es la fecha del archivo:
+// cuando lo cambias, el navegador y el hosting ya no usan la copia vieja guardada.
+foreach ($estilos ?? [] as $archivoCss): ?>
+<link href="<?= RAIZ . e($archivoCss) ?>?v=<?= filemtime(__DIR__ . '/../' . $archivoCss) ?>" rel="stylesheet">
+<?php endforeach; ?>
