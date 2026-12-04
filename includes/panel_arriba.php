@@ -2,7 +2,7 @@
 // Parte de arriba del panel de la BASE y del ADMINISTRADOR:
 // menú lateral fijo (en celular se abre con el botón de menú).
 // La página define antes: $tituloPagina y $paginaActiva (clave del menú).
-//  - Base: la operación (solicitudes de conductores, incidentes y tarifa).
+//  - Base: la operación (solicitudes de conductores, incidentes, taxis y tarifa).
 //  - Administrador: solo el contenido de la página web. Los catálogos y
 //    los parámetros se manejan en la app de escritorio.
 $sitio = obtener_sitio($conexion);
@@ -41,6 +41,7 @@ if ($esAdmin) {
             ['panel', 'Operación', 'dashboard', 'base/operacion.php', 0],
             ['solicitudes', 'Solicitudes', 'how_to_reg', 'base/solicitudes.php', $numSolicitudes],
             ['incidentes', 'Incidentes', 'report', 'base/incidentes.php', $numIncidentes],
+            ['taxis', 'Taxis', 'local_taxi', 'base/taxis.php', 0],
             ['tarifa', 'Tarifa', 'payments', 'base/tarifa.php', 0],
         ],
     ];
