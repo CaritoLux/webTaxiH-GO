@@ -3,7 +3,7 @@
 $host = "localhost";
 $db = "u168691445_bd_taxihgo";
 $user = "u168691445_taxihgo";
-$pass = "b1nA3Tjp?S4@";
+$pass = "tS7WEG0e*";
 //conexion para  web
 $conexion = mysqli_connect($host, $user, $pass, $db);
 
