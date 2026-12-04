@@ -51,6 +51,7 @@ $extraBusqueda = $busqueda !== '' ? '&q=' . urlencode($busqueda) : '';
 $tituloPagina = 'Taxis autorizados';
 $paginaActiva = 'taxis';
 $usaMapa = true;
+$estilos = ['assets/css/taxis.css'];
 $scripts = ['assets/js/taxis.js'];
 require __DIR__ . '/../includes/panel_arriba.php';
 ?>

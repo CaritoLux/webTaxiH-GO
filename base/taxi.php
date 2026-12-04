@@ -86,15 +86,10 @@ $lugaresViajes = consultar($conexion, "SELECT direccion, COUNT(*) AS veces FROM 
 
 
 // ------------------------------------------------------------ historial GPS
-// Los puntos salen de dos tablas, sin repetirse:
-//  - ubicaciones_viaje: los que guarda la API mientras lleva un viaje;
-//  - ubicaciones_conductor: los de cuando anda sin viaje (bd/historial_taxis.sql).
+// Los puntos salen de ubicaciones_viaje (en viaje) y de ubicaciones_conductor
+// (sin viaje, de bd/historial_taxis.sql): ver puntos_conductor() en taxis_datos.php.
 $historialListo = (bool) consultar_uno($conexion, "SHOW TABLES LIKE 'conexiones_conductor'");
 $conexionActual = null;
-$recorridoAhora = [];
-$recorridos = [];
-$recorridoViaje = [];
-$totalPuntos = 0;
 $lugares = [];
 $conexiones = [];
 
@@ -102,20 +97,6 @@ if ($historialListo) {
     // Su conexión más reciente: la de ahora o la última antes de desconectarse
     $conexionActual = consultar_uno($conexion, "SELECT * FROM conexiones_conductor WHERE id_conductor = ?
                                                 ORDER BY fecha_conexion DESC LIMIT 1", "i", [$idTaxi]);
-    if ($conexionActual) {
-        $puntos = consultar($conexion, "SELECT latitud, longitud, fecha FROM ubicaciones_conductor
-                                        WHERE id_conductor = ? AND fecha >= ? - INTERVAL 1 MINUTE AND fecha <= COALESCE(?, NOW())
-                                        UNION ALL
-                                        SELECT latitud, longitud, fecha FROM ubicaciones_viaje
-                                        WHERE id_conductor = ? AND fecha >= ? - INTERVAL 1 MINUTE AND fecha <= COALESCE(?, NOW())
-                                        ORDER BY fecha", "ississ",
-            [$idTaxi, $conexionActual['fecha_conexion'], $conexionActual['fecha_desconexion'],
-             $idTaxi, $conexionActual['fecha_conexion'], $conexionActual['fecha_desconexion']]);
-        foreach ($puntos as $p) {
-            $recorridoAhora[] = [(float) $p['latitud'], (float) $p['longitud']];
-        }
-        $recorridoAhora = reducir_puntos($recorridoAhora, 1500);
-    }
 
     // Lugares donde más se detiene (sin viaje): cuadros de unos 100 m. Se guarda
     // un punto por minuto, así que cada punto es 1 minuto en ese lugar (5 min o más).
@@ -134,21 +115,30 @@ if ($historialListo) {
                                         ORDER BY fecha_conexion DESC LIMIT 60", "iss", [$idTaxi, $finPeriodo, $desde]);
 }
 
+// Recorrido del mapa de arriba: desde que se conectó (o en su última conexión).
+// Si todavía no hay conexiones guardadas, las 3 horas antes de su última ubicación.
+$puntos = [];
+if ($conexionActual) {
+    $puntos = puntos_conductor($conexion, $idTaxi, date('Y-m-d H:i:s', strtotime($conexionActual['fecha_conexion']) - 60),
+        $conexionActual['fecha_desconexion'] ?? $reloj['ahora'], $historialListo);
+    $textoRecorrido = $conexionActual['fecha_desconexion'] ? 'Recorrido antes de desconectarse' : 'Recorrido desde que se conectó';
+} elseif ($taxi['fecha_ubicacion']) {
+    $puntos = puntos_conductor($conexion, $idTaxi, date('Y-m-d H:i:s', strtotime($taxi['fecha_ubicacion']) - 3 * 3600),
+        $taxi['fecha_ubicacion'], $historialListo);
+    $textoRecorrido = 'Recorrido en las 3 horas antes de su última ubicación';
+}
+$recorridoAhora = [];
+foreach ($puntos as $p) {
+    $recorridoAhora[] = [(float) $p['latitud'], (float) $p['longitud']];
+}
+$recorridoAhora = reducir_puntos($recorridoAhora, 1500);
+
 // Recorridos del periodo: una línea por tramo (se corta si pasan más de 5 min
 // sin puntos). Los de ubicaciones_viaje también se guardan por viaje para resaltarlo.
-$sqlPuntos = "SELECT id_viaje, latitud, longitud, fecha FROM ubicaciones_viaje
-              WHERE id_conductor = ? AND fecha >= ? AND fecha < ?";
-$tiposPuntos = "iss";
-$valoresPuntos = [$idTaxi, $desde, $finPeriodo];
-if ($historialListo) {
-    $sqlPuntos = "SELECT NULL AS id_viaje, latitud, longitud, fecha FROM ubicaciones_conductor
-                  WHERE id_conductor = ? AND fecha >= ? AND fecha < ?
-                  UNION ALL " . $sqlPuntos;
-    $tiposPuntos .= "iss";
-    array_push($valoresPuntos, $idTaxi, $desde, $finPeriodo);
-}
-$puntos = consultar($conexion, $sqlPuntos . " ORDER BY fecha", $tiposPuntos, $valoresPuntos);
+$puntos = puntos_conductor($conexion, $idTaxi, "$desde 00:00:00", "$hasta 23:59:59", $historialListo);
 $totalPuntos = count($puntos);
+$recorridos = [];
+$recorridoViaje = [];
 $tramo = [];
 $anterior = null;
 foreach ($puntos as $p) {
@@ -213,6 +203,7 @@ foreach ($lugares as $i => $l) {
 $tituloPagina = 'Taxi ' . ($taxi['numero_economico'] ?? '');
 $paginaActiva = 'taxis';
 $usaMapa = true;
+$estilos = ['assets/css/taxis.css'];
 $scripts = ['assets/js/taxis.js'];
 require __DIR__ . '/../includes/panel_arriba.php';
 ?>
@@ -263,7 +254,9 @@ require __DIR__ . '/../includes/panel_arriba.php';
                  role="region" aria-label="Mapa con la ubicación del taxi <?= e($taxi['numero_economico']) ?>"></div>
             <div class="leyenda-mapa">
                 <span><i class="taxi-<?= $claseEstado ?>"></i>Taxi</span>
-                <span><i class="linea"></i><?= $taxi['estado'] === 'DESCONECTADO' ? 'Recorrido antes de desconectarse' : 'Recorrido desde que se conectó' ?></span>
+                <?php if (count($recorridoAhora) >= 2): ?>
+                    <span><i class="linea"></i><?= $textoRecorrido ?></span>
+                <?php endif; ?>
                 <?php if ($datosViaje): ?>
                     <span><i class="linea linea-punteada"></i>Ruta del viaje</span>
                     <span><i class="punto-origen"></i>Recogida</span>
@@ -332,7 +325,7 @@ require __DIR__ . '/../includes/panel_arriba.php';
             <h2 class="t-title-m mb-3" id="tituloConductor">Conductor</h2>
             <div class="d-flex align-items-center gap-3 mb-3">
                 <?php if ($idFoto): ?>
-                    <img src="../archivo.php?doc=<?= $idFoto ?>" class="foto-conductor" alt="Foto de perfil de <?= e($taxi['nombre']) ?>">
+                    <img src="../archivo.php?doc=<?= $idFoto ?>" class="foto-conductor" width="72" height="72" alt="Foto de perfil de <?= e($taxi['nombre']) ?>">
                 <?php else: ?>
                     <div class="foto-conductor foto-iniciales" aria-hidden="true"><?= e(mb_substr($taxi['nombre'], 0, 1) . mb_substr($taxi['apellido_paterno'], 0, 1)) ?></div>
                 <?php endif; ?>
