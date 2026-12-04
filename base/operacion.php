@@ -48,7 +48,7 @@ require __DIR__ . '/../includes/panel_arriba.php';
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="solicitudes.php?estado=APROBADO" class="tarjeta kpi">
+        <a href="taxis.php" class="tarjeta kpi">
             <div class="kpi-numero"><?= $autorizados ?></div>
             <div class="kpi-texto">taxis autorizados · <?= $viajesHoy ?> viajes hoy</div>
         </a>
