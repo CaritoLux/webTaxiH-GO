@@ -492,6 +492,51 @@ a.card-suave:hover { background-color: #F3F4F6; border-color: #D1D5DB; color: in
 .pasos-solicitud .texto { font-size: 12px; line-height: 16px; color: var(--color-on-surface-v); }
 .pasos-solicitud .hecho .texto { color: var(--color-on-surface); font-weight: 500; }
 
+/* ============================================ 14. TAXIS DE LA BASE (mapa e historial) */
+/* Taxi en el mapa: círculo del color de su estado y su número económico abajo */
+.marcador-taxi { display: flex; flex-direction: column; align-items: center; }
+.marcador-taxi .burbuja {
+    width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center;
+}
+.marcador-taxi .burbuja .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.marcador-taxi .numero {
+    margin-top: 2px; padding: 0 6px; border-radius: 6px; white-space: nowrap;
+    background: var(--color-on-surface); color: #fff; font-size: 11px; line-height: 16px; font-weight: 600;
+}
+/* Mismo color que la etiqueta de estado: en viaje, disponible, sin señal, desconectado */
+.taxi-activo .burbuja, .leyenda-mapa i.taxi-activo { background: var(--color-brand); color: var(--color-on-surface); }
+.taxi-exito .burbuja, .leyenda-mapa i.taxi-exito { background: var(--color-success); color: #fff; }
+.taxi-error .burbuja, .leyenda-mapa i.taxi-error { background: var(--color-error); color: #fff; }
+.taxi-neutro .burbuja, .leyenda-mapa i.taxi-neutro { background: var(--color-outline); color: #fff; }
+
+/* Explicación de los colores y líneas debajo de cada mapa */
+.leyenda-mapa { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--color-on-surface-v); }
+.leyenda-mapa span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda-mapa i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.leyenda-mapa i.linea { width: 20px; height: 0; border-radius: 0; border-top: 3px solid var(--color-primary); }
+.leyenda-mapa i.linea-punteada { border-top: 3px dashed var(--color-outline); }
+.leyenda-mapa i.punto-origen { background: var(--color-primary); border: 2px solid #fff; box-shadow: 0 0 0 1px var(--color-outline-v); }
+.leyenda-mapa .punto-lugar { width: 16px; height: 16px; font-size: 0; border-width: 2px; }
+
+/* Lugar donde se detiene el conductor (número en el mapa y en la lista) */
+.punto-lugar {
+    width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35);
+    background: var(--color-error); color: #fff; font-size: 13px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.lista-lugares { list-style: none; padding: 0; margin: 0; }
+.lista-lugares li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-outline-v); }
+.lista-lugares li:last-child { border-bottom: 0; }
+
+/* Foto de perfil del conductor (o sus iniciales si no tiene) */
+.foto-conductor { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--color-surface-c); }
+.foto-iniciales { display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--color-primary); }
+
+/* Cuadros de capas del mapa del historial */
+.leaflet-control-layers { border-radius: 12px !important; font-size: 13px; }
+.leaflet-control-layers label { margin-bottom: 4px; }
+
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation-duration: .01ms !important; }
 }
