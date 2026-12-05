@@ -16,29 +16,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre           = trim($_POST['nombre'] ?? '');
     $apellido_paterno = trim($_POST['apellido_paterno'] ?? '');
     $apellido_materno = trim($_POST['apellido_materno'] ?? '');
+    $telefono         = trim($_POST['telefono'] ?? '');
     $calle            = trim($_POST['calle'] ?? '');
     $colonia          = trim($_POST['colonia'] ?? '');
     $codigo_postal    = trim($_POST['codigo_postal'] ?? '');
 
     // Validación básica
-    if ($nombre === '' || $apellido_paterno === '' || $calle === '' || $colonia === '' || $codigo_postal === '') {
+    if ($nombre === '' || $apellido_paterno === '' || $telefono === '' || $calle === '' || $colonia === '' || $codigo_postal === '') {
         $mensajeError = 'Completa todos los campos obligatorios para actualizar tu perfil.';
+    } elseif (!preg_match('/^\d{10}$/', $telefono)) {
+        $mensajeError = 'Escribe un teléfono válido de 10 dígitos.';
     } elseif (!preg_match('/^\d{5}$/', $codigo_postal)) {
         $mensajeError = 'El código postal debe tener 5 números.';
     } else {
-        // Ejecutar actualización
-        $sqlUpd = "UPDATE usuarios SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, calle = ?, colonia = ?, codigo_postal = ? WHERE id_usuario = ?";
-        $stmtUpd = mysqli_prepare($conexion, $sqlUpd);
-        mysqli_stmt_bind_param($stmtUpd, "ssssssi", $nombre, $apellido_paterno, $apellido_materno, $calle, $colonia, $codigo_postal, $id_usuario);
-        
-        if (mysqli_stmt_execute($stmtUpd)) {
-            $mensajeExito = 'Perfil actualizado correctamente.';
-            // Opcional: Actualizar el nombre en la sesión actual
-            $_SESSION['nombre'] = $nombre;
+        $sqlTel = "SELECT id_usuario FROM usuarios WHERE telefono = ? AND id_usuario != ?";
+        $stmtTel = mysqli_prepare($conexion, $sqlTel);
+        mysqli_stmt_bind_param($stmtTel, "si", $telefono, $id_usuario);
+        mysqli_stmt_execute($stmtTel);
+        mysqli_stmt_store_result($stmtTel);
+
+        if (mysqli_stmt_num_rows($stmtTel) > 0) {
+            $mensajeError = 'Este número de teléfono ya está registrado.';
+            mysqli_stmt_close($stmtTel);
         } else {
-            $mensajeError = 'Error al guardar los cambios. Intenta de nuevo.';
+            mysqli_stmt_close($stmtTel);
+            // Ejecutar actualización
+            $sqlUpd = "UPDATE usuarios SET nombre = ?, apellido_paterno = ?, apellido_materno = ?, telefono = ?, calle = ?, colonia = ?, codigo_postal = ? WHERE id_usuario = ?";
+            $stmtUpd = mysqli_prepare($conexion, $sqlUpd);
+            mysqli_stmt_bind_param($stmtUpd, "sssssssi", $nombre, $apellido_paterno, $apellido_materno, $telefono, $calle, $colonia, $codigo_postal, $id_usuario);
+            
+            if (mysqli_stmt_execute($stmtUpd)) {
+                $mensajeExito = 'Perfil actualizado correctamente.';
+                // Opcional: Actualizar el nombre en la sesión actual
+                $_SESSION['nombre'] = $nombre;
+            } else {
+                $mensajeError = 'Error al guardar los cambios. Intenta de nuevo.';
+            }
+            mysqli_stmt_close($stmtUpd);
         }
-        mysqli_stmt_close($stmtUpd);
     }
 }
 
@@ -217,9 +232,8 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
                                         <div class="form-text" style="font-size: 0.70rem;">No modificable</div>
                                     </div>
                                     <div class="col-sm-6">
-                                        <label class="form-label fw-semibold small text-secondary">Teléfono celular</label>
-                                        <input type="text" class="form-control campo-input campo-bloqueado" value="<?= htmlspecialchars($usuario['telefono']) ?>" readonly>
-                                        <div class="form-text" style="font-size: 0.70rem;">No modificable</div>
+                                        <label for="telefono" class="form-label fw-semibold small text-secondary">Teléfono celular</label>
+                                        <input type="tel" id="telefono" name="telefono" maxlength="10" inputmode="numeric" class="form-control campo-input" value="<?= htmlspecialchars($usuario['telefono']) ?>" required>
                                     </div>
                                 </div>
 
@@ -293,6 +307,11 @@ $nombreCompleto = trim($usuario['nombre'] . ' ' . $usuario['apellido_paterno'] .
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const inputTelefono = document.getElementById('telefono');
+        inputTelefono.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 10);
+        });
+
         // Restringir a números el código postal
         const inputCP = document.getElementById('codigo_postal');
         inputCP.addEventListener('input', function () {
