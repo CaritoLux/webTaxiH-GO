@@ -98,6 +98,7 @@ function etiqueta($estado)
         // incidentes
         'ABIERTO'        => ['Abierto', 'activo'],
         'EN_ATENCION'    => ['En atención', 'activo'],
+        'POR_CONFIRMAR'  => ['Por confirmar', 'activo'],
         'CERRADO'        => ['Cerrado', 'neutro'],
         // cuentas
         'ACTIVO'         => ['Activa', 'exito'],

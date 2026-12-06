@@ -1,4 +1,9 @@
 <?php
+// Mis reportes (pasajero y conductor): sus reportes y, si es pasajero, los objetos
+// de sus viajes que la central encontró. Aquí confirma la solución cuando la central lo habilita.
+require_once __DIR__ . '/incidentes.php';
+atender_confirmacion_reporte($conexion, 'reportes.php');
+
 $filtro = [
     'pagina' => 'reportes.php',
     'columnaFecha' => 'i.fecha_reporte',
@@ -8,33 +13,34 @@ $filtro = [
         '' => ['Todos los estados', ''],
         'ABIERTO' => ['Abiertos', "i.estado = 'ABIERTO'"],
         'EN_ATENCION' => ['En atención', "i.estado = 'EN_ATENCION'"],
+        'POR_CONFIRMAR' => ['Por confirmar', "i.estado = 'POR_CONFIRMAR'"],
         'CERRADO' => ['Cerrados (con respuesta)', "i.estado = 'CERRADO'"],
     ],
     'periodoInicial' => 'todo',
 ];
 require __DIR__ . '/app_filtros.php';
 
-$desdeSql = " FROM incidentes i
-              JOIN tipos_incidente t ON t.id_tipo_incidente = i.id_tipo_incidente
-              JOIN viajes v ON v.id_viaje = i.id_viaje
-              WHERE i.id_reportante = ?";
-$tiposLista = "i" . $tiposFiltro;
-$valoresLista = array_merge([$_SESSION['usuario_id']], $valoresFiltro);
+$desdeSql = DESDE_REPORTES_VISIBLES;
+$idsUsuario = [$_SESSION['usuario_id'], $_SESSION['usuario_id']];
+$tiposLista = "ii" . $tiposFiltro;
+$valoresLista = array_merge($idsUsuario, $valoresFiltro);
 
 $totalLista = (int) consultar_uno($conexion, "SELECT COUNT(*) AS n" . $desdeSql . $sqlFiltro, $tiposLista, $valoresLista)['n'];
 $totalPaginas = max(1, (int) ceil($totalLista / $porPagina));
 $pagina = min($pagina, $totalPaginas);
 $inicioLista = ($pagina - 1) * $porPagina;
 
-$reportes = consultar($conexion, "SELECT i.folio, i.estado, i.descripcion, i.resolucion, i.fecha_reporte, i.fecha_atencion, i.fecha_cierre,
-                                         t.nombre AS tipo, v.folio AS folio_viaje, v.destino_direccion, v.fecha_solicitud"
+$reportes = consultar($conexion, "SELECT " . COLUMNAS_REPORTE
                                   . $desdeSql . $sqlFiltro . "
                                   ORDER BY " . $ordenSql . "
                                   LIMIT " . $porPagina . " OFFSET " . $inicioLista, $tiposLista, $valoresLista);
 
 $resumen = consultar_uno($conexion, "SELECT COUNT(*) AS total, SUM(i.estado = 'ABIERTO') AS abiertos,
-                                            SUM(i.estado = 'EN_ATENCION') AS en_atencion, SUM(i.estado = 'CERRADO') AS cerrados"
-                                     . $desdeSql . $sqlPeriodo, "i" . $tiposPeriodo, array_merge([$_SESSION['usuario_id']], $valoresPeriodo));
+                                            SUM(i.estado IN ('EN_ATENCION', 'POR_CONFIRMAR')) AS en_atencion, SUM(i.estado = 'CERRADO') AS cerrados"
+                                     . $desdeSql . $sqlPeriodo, "ii" . $tiposPeriodo, array_merge($idsUsuario, $valoresPeriodo));
+
+// Al abrir «Mis reportes» los avisos de la central quedan como leídos (también en la app)
+ejecutar($conexion, "UPDATE avisos SET leido = 1 WHERE id_usuario = ? AND leido = 0", "i", [$_SESSION['usuario_id']]);
 
 $tituloPagina = 'Mis reportes';
 $paginaActiva = 'reportes';
@@ -63,7 +69,7 @@ require __DIR__ . '/app_arriba.php';
         <div class="dato-grande"><?= (int) $resumen['en_atencion'] ?></div>
     </div></div>
     <div class="col-6 col-md-3"><div class="tarjeta h-100">
-        <div class="dato-etiqueta">Con respuesta</div>
+        <div class="dato-etiqueta">Resueltos</div>
         <div class="dato-grande"><?= (int) $resumen['cerrados'] ?></div>
     </div></div>
 </section>
@@ -90,40 +96,7 @@ require __DIR__ . '/app_arriba.php';
     </div>
 <?php else: ?>
     <?php foreach ($reportes as $r): ?>
-        <article class="tarjeta mb-3" id="<?= e($r['folio']) ?>">
-            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                <div>
-                    <h2 class="t-title-m mb-0"><?= e($r['tipo']) ?></h2>
-                    <div class="meta">Folio <?= e($r['folio']) ?> · reportado el <?= fecha_hora($r['fecha_reporte']) ?></div>
-                </div>
-                <?= etiqueta($r['estado']) ?>
-            </div>
-
-            <?php if ($r['descripcion']): ?>
-                <p class="t-body-m texto-secundario mb-3">«<?= e($r['descripcion']) ?>»</p>
-            <?php endif; ?>
-
-            <?php if ($r['resolucion']): ?>
-                <div class="aviso aviso-exito mb-3">
-                    <?= icono('check_circle') ?>
-                    <div><strong>Respuesta de la central<?= $r['fecha_cierre'] ? ' (' . fecha_corta($r['fecha_cierre']) . ')' : '' ?>:</strong> <?= e($r['resolucion']) ?></div>
-                </div>
-            <?php elseif ($r['estado'] === 'EN_ATENCION'): ?>
-                <div class="aviso aviso-info mb-3">
-                    <?= icono('schedule') ?>
-                    <div>La central ya lo está atendiendo<?= $r['fecha_atencion'] ? ' desde el ' . fecha_corta($r['fecha_atencion']) : '' ?>. Te responderemos aquí.</div>
-                </div>
-            <?php else: ?>
-                <div class="aviso aviso-info mb-3">
-                    <?= icono('schedule') ?>
-                    <div>La central todavía no lo revisa. Te responderemos aquí.</div>
-                </div>
-            <?php endif; ?>
-
-            <a href="detalle.php?folio=<?= urlencode($r['folio_viaje']) ?>" class="t-body-m">
-                Viaje del <?= fecha_corta($r['fecha_solicitud']) ?> a <?= e(explode(',', $r['destino_direccion'])[0]) ?>
-            </a>
-        </article>
+        <?php mostrar_reporte($r, $_SESSION['usuario_id'], $_SESSION['rol']); ?>
     <?php endforeach; ?>
     <?php mostrar_paginacion($filtro, $pagina, $totalPaginas, $totalLista, 'reportes'); ?>
 <?php endif; ?>

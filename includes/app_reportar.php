@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/incidentes.php';
 $idUsuario = $_SESSION['usuario_id'];
 $campoViaje = ($_SESSION['rol'] === 'CONDUCTOR') ? 'id_conductor' : 'id_pasajero';
 
@@ -15,6 +16,9 @@ if ($folioElegido !== '' && !consultar_uno($conexion, $sqlReportables . " AND fo
 }
 
 $tipos = consultar($conexion, "SELECT id_tipo_incidente, nombre FROM tipos_incidente WHERE activo = 1 AND es_emergencia = 0 ORDER BY id_tipo_incidente");
+// «Encontré un objeto» llega con ?objeto=1 y deja elegido «Objeto olvidado»
+$idTipoObjeto = id_tipo_objeto_olvidado($conexion);
+$tipoElegido = (string) ($_POST['id_tipo_incidente'] ?? (!empty($_GET['objeto']) ? $idTipoObjeto : ''));
 $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -48,7 +52,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ejecutar($conexion, "INSERT INTO incidentes (folio, id_viaje, id_reportante, id_tipo_incidente, descripcion, archivo_evidencia)
                              VALUES (?, ?, ?, ?, ?, ?)",
             "siiiss", [$folioIncidente, $viaje['id_viaje'], $idUsuario, $idTipo, $descripcion, $evidencia]);
-        avisar('Enviamos tu reporte con el folio ' . $folioIncidente . '. La respuesta de la central aparecerá aquí.');
+        if ((int) $idTipo === $idTipoObjeto) {
+            // El objeto olvidado empieza «buscando» (así lo sigue la central y lo ve la app)
+            ejecutar($conexion, "UPDATE incidentes SET objeto_estado = 'BUSCANDO' WHERE folio = ?", "s", [$folioIncidente]);
+        }
+        avisar('Enviamos tu reporte con el folio ' . $folioIncidente . '. '
+            . ((int) $idTipo === $idTipoObjeto && $_SESSION['rol'] === 'CONDUCTOR'
+                ? 'Lleva el objeto a la base; ahí lo revisarán y avisarán al pasajero.'
+                : 'La respuesta de la central aparecerá aquí.'));
         header('Location: reportes.php');
         exit;
     }
@@ -92,7 +103,7 @@ require __DIR__ . '/app_arriba.php';
             <select id="id_tipo_incidente" name="id_tipo_incidente" class="form-select <?= isset($errores['id_tipo_incidente']) ? 'is-invalid' : '' ?>" required data-error="Elige qué pasó.">
                 <option value="">Elige una opción</option>
                 <?php foreach ($tipos as $t): ?>
-                    <option value="<?= $t['id_tipo_incidente'] ?>" <?= ($_POST['id_tipo_incidente'] ?? '') == $t['id_tipo_incidente'] ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
+                    <option value="<?= $t['id_tipo_incidente'] ?>" <?= $tipoElegido === (string) $t['id_tipo_incidente'] ? 'selected' : '' ?>><?= e($t['nombre']) ?></option>
                 <?php endforeach; ?>
             </select>
             <div class="invalid-feedback" id="error-id_tipo_incidente"><?= e($errores['id_tipo_incidente'] ?? '') ?></div>

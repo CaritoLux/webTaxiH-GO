@@ -107,3 +107,23 @@ $inicialesMenu = mb_strtoupper(mb_substr($partesNombre[0], 0, 1) . (isset($parte
             <main id="contenido">
                 <div class="container app-contenido px-3 px-md-4" style="max-width: 960px;">
                     <?php mostrar_aviso(); ?>
+                    <?php
+                    // Avisos de la central sobre sus reportes (los mismos que llegan a la app).
+                    // Se marcan como leídos al abrir «Mis reportes».
+                    $avisosNuevos = [];
+                    try {
+                        $avisosNuevos = consultar($conexion, "SELECT a.titulo, a.mensaje, i.folio
+                                                              FROM avisos a LEFT JOIN incidentes i ON i.id_incidente = a.id_incidente
+                                                              WHERE a.id_usuario = ? AND a.leido = 0
+                                                              ORDER BY a.id_aviso DESC LIMIT 3", "i", [$_SESSION['usuario_id']]);
+                    } catch (Throwable $sinAvisos) {
+                        $avisosNuevos = []; // la tabla avisos todavía no existe: la página sigue normal
+                    }
+                    $carpetaRol = ($_SESSION['rol'] === 'CONDUCTOR') ? 'conductor' : 'pasajero';
+                    foreach ($avisosNuevos as $avisoNuevo): ?>
+                        <div class="aviso aviso-info mb-3" role="status">
+                            <?= icono('notifications') ?>
+                            <div><strong><?= e($avisoNuevo['titulo']) ?>.</strong> <?= e($avisoNuevo['mensaje']) ?>
+                                <a href="<?= RAIZ . $carpetaRol ?>/reportes.php<?= $avisoNuevo['folio'] ? '#' . e($avisoNuevo['folio']) : '' ?>">Ver reporte</a></div>
+                        </div>
+                    <?php endforeach; ?>
