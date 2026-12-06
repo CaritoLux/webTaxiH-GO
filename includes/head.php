@@ -13,6 +13,8 @@ $iconosSitio = [
     'mail', 'menu', 'navigation', 'open_in_new', 'payments', 'person',
     'report', 'schedule', 'search', 'sos', 'star',
     'trip_origin', 'visibility', 'visibility_off', 'web',
+    // seguimiento de reportes y objetos olvidados
+    'inventory_2', 'notifications', 'send', 'support_agent',
 ];
 sort($iconosSitio);
 ?>
