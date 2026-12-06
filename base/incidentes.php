@@ -3,11 +3,13 @@
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/incidentes.php';
 requerir_rol(['BASE']);
 
 $filtros = [
     'pendientes'  => 'Por atender',
     'emergencias' => 'Emergencias',
+    'objetos'     => 'Objetos olvidados',
     'cerrados'    => 'Cerrados',
     'todos'       => 'Todos',
 ];
@@ -21,7 +23,7 @@ if ($desde && $hasta && $desde > $hasta) {
 }
 $extraFechas = ($desde ? '&desde=' . $desde : '') . ($hasta ? '&hasta=' . $hasta : '');
 
-$sql = "SELECT i.id_incidente, i.folio, i.estado, i.fecha_reporte, t.nombre AS tipo, t.prioridad, t.es_emergencia,
+$sql = "SELECT i.id_incidente, i.folio, i.estado, i.objeto_estado, i.fecha_reporte, t.nombre AS tipo, t.prioridad, t.es_emergencia,
                u.nombre, u.apellido_paterno, u.rol, v.folio AS folio_viaje
         FROM incidentes i
         JOIN tipos_incidente t ON t.id_tipo_incidente = i.id_tipo_incidente
@@ -35,6 +37,8 @@ if ($filtro === 'pendientes') {
     $condiciones[] = "i.estado <> 'CERRADO'";
 } elseif ($filtro === 'emergencias') {
     $condiciones[] = "t.es_emergencia = 1";
+} elseif ($filtro === 'objetos') {
+    $condiciones[] = "LOWER(t.nombre) = 'objeto olvidado'";
 } elseif ($filtro === 'cerrados') {
     $condiciones[] = "i.estado = 'CERRADO'";
 }
@@ -59,8 +63,13 @@ $paginaActiva = 'incidentes';
 require __DIR__ . '/../includes/panel_arriba.php';
 ?>
 
-<h1 class="t-headline-s mb-1">Incidentes y alertas</h1>
-<p class="texto-secundario mb-4">Reportes de pasajeros y conductores sobre un viaje. Las emergencias y la prioridad alta aparecen primero.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <h1 class="t-headline-s mb-1">Incidentes y alertas</h1>
+        <p class="texto-secundario mb-0">Reportes de pasajeros y conductores sobre un viaje. Las emergencias y la prioridad alta aparecen primero.</p>
+    </div>
+    <a href="objeto.php" class="btn btn-contorno"><?= icono('inventory_2') ?> Registrar objeto encontrado</a>
+</div>
 
 <div class="d-flex flex-wrap gap-3 justify-content-between align-items-end mb-4">
     <nav class="chips" aria-label="Filtrar incidentes">
@@ -112,7 +121,7 @@ require __DIR__ . '/../includes/panel_arriba.php';
                             <td><?= e($i['nombre'] . ' ' . $i['apellido_paterno']) ?><div class="meta"><?= nombre_rol($i['rol']) ?></div></td>
                             <td><?= e($i['folio_viaje']) ?></td>
                             <td><?= fecha_hora($i['fecha_reporte']) ?></td>
-                            <td><?= etiqueta($i['estado']) ?></td>
+                            <td><?= etiqueta($i['estado']) ?><?php if ($i['objeto_estado']): ?><div class="mt-1"><?= etiqueta_objeto($i['objeto_estado']) ?></div><?php endif; ?></td>
                             <td class="text-end"><a href="incidente.php?id=<?= $i['id_incidente'] ?>" class="btn btn-texto btn-sm">
                                 <?= $i['estado'] === 'CERRADO' ? 'Ver' : 'Atender' ?><span class="visually-hidden"> <?= e($i['folio']) ?></span></a></td>
                         </tr>
