@@ -38,7 +38,7 @@ $inicioLista = ($pagina - 1) * $porPagina;
 
 $viajes = consultar($conexion, "SELECT v.folio, v.origen_direccion, v.destino_direccion, v.tarifa_estimada, v.estado,
                                        v.fecha_solicitud, v.distancia_m, v.duracion_s, v.cancelado_por,
-                                       u.nombre, u.apellido_paterno, c.estrellas
+                                       u.nombre, u.apellido_paterno, c.estrellas, c.comentario
                                 FROM viajes v
                                 JOIN usuarios u ON u.id_usuario = v.id_pasajero
                                 LEFT JOIN calificaciones c ON c.id_viaje = v.id_viaje AND c.id_autor = v.id_pasajero
@@ -140,6 +140,9 @@ require __DIR__ . '/../includes/app_arriba.php';
                             <?= kilometros($v['distancia_m']) ?> · <?= max(1, round($v['duracion_s'] / 60)) ?> min
                             <?php if ($v['estrellas']): ?> · <?= (int) $v['estrellas'] ?> <?= icono('star', 'estrella-llena') ?><?php endif; ?>
                         </div>
+                        <?php if ($v['comentario']): ?>
+                            <div class="lista-detalle">«<?= e(mb_strimwidth($v['comentario'], 0, 90, '…')) ?>»</div>
+                        <?php endif; ?>
                     </div>
                     <div class="text-end">
                         <div class="t-body-l"><?= dinero($v['tarifa_estimada']) ?></div>

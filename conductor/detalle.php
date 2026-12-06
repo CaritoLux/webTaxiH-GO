@@ -8,6 +8,7 @@
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/incidentes.php';
 requerir_rol(['CONDUCTOR']);
 
 $idConductor = $_SESSION['usuario_id'];
@@ -28,7 +29,13 @@ if (!$viaje) {
     exit;
 }
 
+atender_confirmacion_reporte($conexion, 'detalle.php?folio=' . urlencode($viaje['folio']));
+
 $activo = in_array($viaje['estado'], ['ASIGNADO', 'EN_ORIGEN', 'EN_CURSO']);
+
+// Lo que él reportó de este viaje y cómo va (la central le responde aquí y en la app)
+$reportes = consultar($conexion, "SELECT " . COLUMNAS_REPORTE . DESDE_REPORTES_VISIBLES . " AND i.id_viaje = ? ORDER BY i.fecha_reporte DESC",
+    "iii", [$idConductor, $idConductor, $viaje['id_viaje']]);
 
 // La calificación que el pasajero le dio en este viaje
 $calificacion = consultar_uno($conexion, "SELECT estrellas, comentario, fecha FROM calificaciones WHERE id_viaje = ? AND id_autor = ?",
@@ -189,10 +196,18 @@ require __DIR__ . '/../includes/app_arriba.php';
               </section>
         <?php endif; ?>
 
+        <?php if ($reportes): ?>
+            <h2 class="t-title-m mb-3">Tus reportes</h2>
+            <?php foreach ($reportes as $r): ?>
+                <?php mostrar_reporte($r, $idConductor, 'CONDUCTOR', false); ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
         <?php if (in_array($viaje['estado'], ['FINALIZADO', 'CANCELADO'])): ?>
             <section class="tarjeta" aria-labelledby="tituloReportar">
                 <h2 class="t-title-m mb-2" id="tituloReportar">¿Algo salió mal?</h2>
-                <p class="t-body-m texto-secundario">Cuéntale a la central qué pasó en este viaje.</p>
+                <p class="t-body-m texto-secundario">Cuéntale a la central qué pasó en este viaje. Si el pasajero olvidó algo, repórtalo y llévalo a la base.</p>
+                <a href="reportar.php?folio=<?= urlencode($viaje['folio']) ?>&amp;objeto=1" class="btn btn-principal w-100 mb-2"><?= icono('inventory_2') ?> Encontré un objeto</a>
                 <a href="reportar.php?folio=<?= urlencode($viaje['folio']) ?>" class="btn btn-contorno w-100"><?= icono('report') ?> Reportar un problema</a>
             </section>
         <?php endif; ?>
