@@ -7,6 +7,7 @@
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/incidentes.php';
 requerir_rol(['PASAJERO']);
 
 $idPasajero = $_SESSION['usuario_id'];
@@ -17,12 +18,8 @@ $activo = consultar_uno($conexion, "SELECT folio, estado, destino_direccion FROM
                                     ORDER BY fecha_solicitud DESC LIMIT 1", "i", [$idPasajero]);
 
 // Reportes: los que la central ya contestó y los que siguen abiertos
-$reportes = consultar($conexion, "SELECT i.folio, i.estado, i.resolucion, i.fecha_reporte, t.nombre AS tipo, v.folio AS folio_viaje
-                                  FROM incidentes i
-                                  JOIN tipos_incidente t ON t.id_tipo_incidente = i.id_tipo_incidente
-                                  JOIN viajes v ON v.id_viaje = i.id_viaje
-                                  WHERE i.id_reportante = ?
-                                  ORDER BY i.estado = 'CERRADO', i.fecha_reporte DESC LIMIT 3", "i", [$idPasajero]);
+$reportes = consultar($conexion, "SELECT " . COLUMNAS_REPORTE . DESDE_REPORTES_VISIBLES . "
+                                  ORDER BY i.estado = 'CERRADO', i.fecha_reporte DESC LIMIT 3", "ii", [$idPasajero, $idPasajero]);
 $abiertos = consultar_uno($conexion, "SELECT COUNT(*) AS n FROM incidentes WHERE id_reportante = ? AND estado <> 'CERRADO'",
     "i", [$idPasajero])['n'];
 
@@ -67,16 +64,17 @@ require __DIR__ . '/../includes/app_arriba.php';
             <?php else: ?>
                 <ul class="lista">
                     <?php foreach ($reportes as $r): ?>
+                        <?php $s = seguimiento_incidente($r, $idPasajero, 'PASAJERO'); ?>
                         <li>
                             <a class="lista-fila" href="reportes.php#<?= e($r['folio']) ?>">
                                 <?= icono('report') ?>
                                 <div class="lista-texto">
                                     <div class="lista-titulo"><?= e($r['tipo']) ?></div>
                                     <div class="lista-detalle">
-                                        <?= $r['resolucion'] ? 'La central respondió: ' . e(mb_strimwidth($r['resolucion'], 0, 90, '…')) : 'Folio ' . e($r['folio']) . ' · ' . fecha_corta($r['fecha_reporte']) . ' · la central lo está revisando' ?>
+                                        <?= e(mb_strimwidth($s['resolucion'] !== '' ? 'La central respondió: ' . $s['resolucion'] : $s['texto'], 0, 110, '…')) ?>
                                     </div>
                                 </div>
-                                <?= etiqueta($r['estado']) ?>
+                                <span class="estado estado-<?= $s['clase'] ?>"><?= e($s['etiqueta']) ?></span>
                             </a>
                         </li>
                     <?php endforeach; ?>

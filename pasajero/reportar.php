@@ -3,6 +3,7 @@
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/incidentes.php';
 requerir_rol(['PASAJERO']);
 
 $idPasajero = $_SESSION['usuario_id'];
@@ -47,6 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ejecutar($conexion, "INSERT INTO incidentes (folio, id_viaje, id_reportante, id_tipo_incidente, descripcion, archivo_evidencia)
                              VALUES (?, ?, ?, ?, ?, ?)",
             "siiiss", [$folioIncidente, $viaje['id_viaje'], $idPasajero, $idTipo, $descripcion, $evidencia]);
+        if ((int) $idTipo === id_tipo_objeto_olvidado($conexion)) {
+            // El objeto olvidado empieza «buscando» (así lo sigue la central y lo ve la app)
+            ejecutar($conexion, "UPDATE incidentes SET objeto_estado = 'BUSCANDO' WHERE folio = ?", "s", [$folioIncidente]);
+        }
         avisar('Enviamos tu reporte con el folio ' . $folioIncidente . '. La respuesta de la central aparecerá en «Mis reportes».');
         header('Location: detalle.php?folio=' . urlencode($viaje['folio']));
         exit;

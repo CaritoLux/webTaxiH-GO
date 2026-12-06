@@ -3,6 +3,7 @@
 session_start();
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../includes/funciones.php';
+require_once __DIR__ . '/../includes/incidentes.php';
 requerir_rol(['PASAJERO']);
 
 $idPasajero = $_SESSION['usuario_id'];
@@ -20,13 +21,14 @@ if (!$viaje) {
     exit;
 }
 
+atender_confirmacion_reporte($conexion, 'detalle.php?folio=' . urlencode($viaje['folio']));
+
 $activo = in_array($viaje['estado'], ['BUSCANDO', 'ASIGNADO', 'EN_ORIGEN', 'EN_CURSO']);
 $calificacion = consultar_uno($conexion, "SELECT estrellas, comentario FROM calificaciones WHERE id_viaje = ? AND id_autor = ?",
     "ii", [$viaje['id_viaje'], $idPasajero]);
-$reportes = consultar($conexion, "SELECT i.folio, i.estado, i.fecha_reporte, i.resolucion, t.nombre AS tipo
-                                  FROM incidentes i JOIN tipos_incidente t ON t.id_tipo_incidente = i.id_tipo_incidente
-                                  WHERE i.id_viaje = ? AND i.id_reportante = ? ORDER BY i.fecha_reporte DESC",
-    "ii", [$viaje['id_viaje'], $idPasajero]);
+// Sus reportes de este viaje y los objetos que la central encontró (igual que en la app)
+$reportes = consultar($conexion, "SELECT " . COLUMNAS_REPORTE . DESDE_REPORTES_VISIBLES . " AND i.id_viaje = ? ORDER BY i.fecha_reporte DESC",
+    "iii", [$idPasajero, $idPasajero, $viaje['id_viaje']]);
 
 $tituloPagina = 'Detalle del viaje';
 $paginaActiva = 'viajes';
@@ -107,15 +109,15 @@ require __DIR__ . '/../includes/app_arriba.php';
             </div>
         <?php endif; ?>
 
+        <?php if ($reportes): ?>
+            <h2 class="t-title-m mb-3">Tus reportes</h2>
+            <?php foreach ($reportes as $r): ?>
+                <?php mostrar_reporte($r, $idPasajero, 'PASAJERO', false); ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
         <div class="tarjeta">
             <h2 class="t-title-m mb-2">¿Tuviste un problema?</h2>
-            <?php foreach ($reportes as $r): ?>
-                <div class="border-bottom pb-2 mb-2">
-                    <div class="d-flex justify-content-between gap-2"><span class="t-body-m"><?= e($r['tipo']) ?></span><?= etiqueta($r['estado']) ?></div>
-                    <div class="meta"><?= e($r['folio']) ?> · <?= fecha_corta($r['fecha_reporte']) ?></div>
-                    <?php if ($r['resolucion']): ?><div class="t-body-m texto-secundario mt-1">Respuesta: <?= e($r['resolucion']) ?></div><?php endif; ?>
-                </div>
-            <?php endforeach; ?>
             <?php if ($viaje['id_conductor'] && !$activo): ?>
                 <p class="t-body-m texto-secundario">Cuéntale a la central qué pasó: un cobro distinto, un objeto olvidado o el trato del conductor.</p>
                 <a href="reportar.php?folio=<?= urlencode($viaje['folio']) ?>" class="btn btn-contorno w-100"><?= icono('report') ?> Reportar un problema</a>

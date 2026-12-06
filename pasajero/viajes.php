@@ -35,8 +35,11 @@ $totalPaginas = max(1, (int) ceil($totalLista / $porPagina));
 $pagina = min($pagina, $totalPaginas);
 $inicioLista = ($pagina - 1) * $porPagina;
 
-$viajes = consultar($conexion, "SELECT v.folio, v.origen_direccion, v.destino_direccion, v.tarifa_estimada, v.estado, v.fecha_solicitud
+// Con las estrellas y el comentario que dejó al calificar (si dejó)
+$viajes = consultar($conexion, "SELECT v.folio, v.origen_direccion, v.destino_direccion, v.tarifa_estimada, v.estado, v.fecha_solicitud,
+                                       c.estrellas, c.comentario
                                 FROM viajes v
+                                LEFT JOIN calificaciones c ON c.id_viaje = v.id_viaje AND c.id_autor = v.id_pasajero
                                 WHERE v.id_pasajero = ?" . $sqlFiltro . "
                                 ORDER BY " . $ordenSql . "
                                 LIMIT " . $porPagina . " OFFSET " . $inicioLista, $tiposLista, $valoresLista);
@@ -116,6 +119,9 @@ require __DIR__ . '/../includes/app_arriba.php';
                     <div class="lista-texto">
                         <div class="lista-titulo"><?= e(lugar_corto($v['origen_direccion'])) ?> → <?= e(lugar_corto($v['destino_direccion'])) ?></div>
                         <div class="lista-detalle"><?= fecha_hora($v['fecha_solicitud']) ?></div>
+                        <?php if ($v['estrellas']): ?>
+                            <div class="lista-detalle">Calificaste <?= (int) $v['estrellas'] ?> <?= icono('star', 'estrella-llena') ?><?php if ($v['comentario']): ?> · «<?= e(mb_strimwidth($v['comentario'], 0, 90, '…')) ?>»<?php endif; ?></div>
+                        <?php endif; ?>
                     </div>
                     <div class="text-end">
                         <div class="t-body-l"><?= dinero($v['tarifa_estimada']) ?></div>
